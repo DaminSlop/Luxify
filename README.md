@@ -4,7 +4,7 @@ A lightweight, native music player for Linux, written in Rust with GTK4 and GStr
 
 * Plays MP3, FLAC, WAV, OGG/Opus, M4A, AAC (and MP4 files with audio)
 * Playlists, favourites, shuffle, persistent library
-* Import: local folder / files, Spotify playlists (metadata), YouTube playlists (metadata)
+* Import: local folder / files
 * Themes: dark / light / system, accent colour, transparency, background image + blur, importable `.luxtheme` files
 * **Now Playing** view: a music ball ringed by sticks that move with the audio, next to the song's lyrics (synced lyrics follow the music; click a line to jump there)
 * Discord Rich Presence, customisable keyboard shortcuts, `luxify --next` style remote control
@@ -65,36 +65,6 @@ A short loading screen appears (only while Luxify initialises), then the import 
 * **Import from Folder** – drag files into the box or press *Add* (multi-select). *Rename* only changes
   the name shown in Luxify, *Delete* only removes the song from the Luxify library (never from disk).
   Press *Continue* to open the player. The library is saved and restored on the next start.
-* **Import from Spotify / YouTube** – see below.
-
-## Spotify and YouTube: what is real, what is not
-
-Luxify uses only official APIs and never downloads or decrypts streaming audio.
-
-| Source | What Luxify does | One-time setup |
-|---|---|---|
-| Spotify | Reads playlist metadata (title, artist, album, duration) through the Spotify Web API with OAuth (PKCE) | Create a free app at <https://developer.spotify.com/dashboard>, add redirect URI `http://127.0.0.1:43821/callback`, paste its **Client ID** into Luxify. In development mode Spotify only lets an app read playlists you own or collaborate on. |
-| YouTube | Reads playlist metadata through the YouTube Data API v3 (audio only; no video is ever shown) | Create a free API key in Google Cloud Console (enable *YouTube Data API v3*), paste it into Luxify. Private playlists and auto-generated Mixes cannot be read. |
-
-### Auto-match: making imported songs playable
-
-Right after an import Luxify tries, for every song that has no audio yet:
-
-1. **Your own files:** a song already in your library with the same title and artist is linked automatically.
-2. **Audius** (<https://audius.co>, a free streaming service where artists publish their own music):
-   Luxify searches for the song and plays a free stream **only if it is a strict match**: same title,
-   same artist, length within 5 seconds, and not a remix, cover, live, slowed, sped-up or similar version
-   (unless the imported song is one too). Anything doubtful is left unmatched rather than guessed.
-   Matched songs show "Free version: <artist> on Audius" as a tooltip.
-
-Songs that cannot be matched stay in the list as details only (greyed out). Be realistic: Audius holds music
-from independent artists, so **most mainstream songs will not be found**; no legal free source has them.
-To play those, add your own audio files with *Import from Folder*; Luxify links them by title and artist.
-
-The search sends each song's title, artist and length to audius.co. Turn it off in
-**Settings > General > Match imported songs online** to stay offline.
-
-No credentials are bundled; you use your own.
 
 ## Now Playing and lyrics
 
@@ -108,8 +78,6 @@ Lyrics are looked up in this order:
 3. Luxify's cache (`~/.local/share/luxify/lyrics`)
 4. [LRCLIB](https://lrclib.net), a free community lyrics database, if **Settings > General > Look up lyrics online** is on.
    It receives only the song's title, artist, album and length. Turn the option off to stay fully offline.
-
-Lyrics are never sourced from Spotify or YouTube.
 
 ## Settings
 
@@ -148,14 +116,6 @@ Create an application at <https://discord.com/developers/applications>, copy its
 
 Further docs: [BUILDING.md](BUILDING.md), [DEPENDENCIES.md](DEPENDENCIES.md), [THEMES.md](THEMES.md).
 License: MIT.
-
-## YouTube playback (official player)
-
-Songs imported from a YouTube playlist play for free through YouTube's own embedded player, which appears as a small panel at the bottom right while a YouTube track plays. Luxify never downloads or extracts YouTube audio. The panel must stay visible (YouTube's rules), and ads or "not available for embedding" videos behave as they do on youtube.com; unavailable videos are skipped with a message.
-
-This needs WebKitGTK 6.0. `./install.sh` installs it when your distribution offers it (`libwebkitgtk-6.0-dev` on Debian/Ubuntu, `webkitgtk-6.0` on Arch) and builds with `--features youtube-player`; if that fails it rebuilds without it and says so in the log. Set `LUXIFY_NO_YOUTUBE=1` to skip it. The visualizer ball stays idle for YouTube tracks because the audio is not available to Luxify.
-
-Spotify songs cannot be played: Spotify audio is DRM protected.
 
 ## Logs
 

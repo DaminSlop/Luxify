@@ -25,6 +25,3 @@ If cargo reports a missing `*.pc` file, install the matching development package
 
 Debian 12, Ubuntu 22.04, Linux Mint 21 and newer; current Arch-based systems; Fedora 38+; openSUSE Leap 15.5+/Tumbleweed.
 
-## Optional: YouTube player
-
-WebKitGTK 6.0 (`libwebkitgtk-6.0-dev` / `webkitgtk-6.0` / `webkitgtk6.0-devel`). Built with `cargo build --release --features youtube-player`.

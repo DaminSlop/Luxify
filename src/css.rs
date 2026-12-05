@@ -170,9 +170,6 @@ window.lx-window { background-color: $WINBG$; color: $TEXT$; }
 .lx-colhead label { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 10px; letter-spacing: 1.5px; color: $MUTED$; }
 .lx-cardpad { padding: 18px 22px; }
 .lx-ball { color: $ACCENT$; }
-.lx-webpanel { background-color: rgba(18,18,22,0.96); border-radius: 14px; padding: 8px; box-shadow: 0 8px 28px rgba(0,0,0,0.55); }
-.lx-webpanel .lx-webtitle { color: #ffffff; font-size: 11px; font-weight: 600; opacity: 0.8; margin: 0 4px; }
-.lx-webpanel webview { border-radius: 8px; }
 paned > separator { min-width: 5px; background-color: transparent; background-image: none; border: none; box-shadow: inset 1px 0 0 $BORDER$; transition: background-color 140ms ease; }
 paned > separator:hover { background-color: $SELECT$; box-shadow: inset 1px 0 0 $ACCENT$; }
 .lx-window label.lx-lyric { font-size: 18px; font-weight: 600; color: $MUTED$; padding: 6px 4px; }
@@ -230,10 +227,6 @@ button.lx-bigbtn { background-image: none; border: none; border-radius: 999px; p
 button.lx-bigbtn:hover { box-shadow: 0 12px 28px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.16); }
 button.lx-bigbtn:active { box-shadow: 0 3px 10px rgba(0,0,0,0.4); }
 button.lx-bigbtn label, button.lx-bigbtn image { color: #ffffff; }
-button.lx-spotify { background-image: linear-gradient(135deg, #0c4a22, #14803c); }
-button.lx-spotify:hover { background-image: linear-gradient(135deg, #0f5a29, #189a49); }
-button.lx-youtube { background-image: linear-gradient(135deg, #6e1217, #b02025); }
-button.lx-youtube:hover { background-image: linear-gradient(135deg, #831519, #c8272d); }
 button.lx-folderbtn { background-image: linear-gradient(135deg, #202125, #3a3b42); }
 button.lx-folderbtn:hover { background-image: linear-gradient(135deg, #2a2b30, #494a52); }
 

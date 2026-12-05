@@ -23,12 +23,6 @@ async-channel = "2"
 # Optional integrations
 discord-rich-presence = "0.2"
 global-hotkey = "0.6"
-# Optional: official YouTube embedded player (needs WebKitGTK 6.0 dev files)
-webkit6 = { version = "0.4", optional = true }
-
-[features]
-default = []
-youtube-player = ["dep:webkit6"]
 
 [profile.release]
 opt-level = "s"

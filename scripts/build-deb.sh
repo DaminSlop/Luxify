@@ -33,8 +33,7 @@ Maintainer: Luxify <luxify@localhost>
 Homepage: https://luxify.invalid
 Description: Lightweight, native music player
  Luxify is a small and fast music player built with Rust, GTK4 and GStreamer.
- It plays local audio files, manages playlists and favourites, imports playlist
- metadata from Spotify and YouTube, and supports custom themes, Discord Rich
+ It plays local audio files, manages playlists and favourites, supports custom themes, Discord Rich
  Presence and configurable keyboard shortcuts.
 CTL
 cat > "$PKG/DEBIAN/postinst" <<'S'

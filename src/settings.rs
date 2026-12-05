@@ -62,8 +62,6 @@ pub struct Settings {
     pub debug_logging: bool,
     /// Look up lyrics on lrclib.net when there is no local .lrc file.
     pub lyrics_online: bool,
-    /// After a Spotify/YouTube import, look for free playable versions (Audius).
-    pub auto_match: bool,
     /// Width of the playlist sidebar in pixels (drag the divider to change it).
     pub sidebar_width: i32,
 
@@ -77,11 +75,6 @@ pub struct Settings {
     pub shuffle: bool,
     pub last_playlist: String,
     pub last_track: u64,
-
-    // Integrations (credentials stay on this machine, file is chmod 600)
-    pub spotify_client_id: String,
-    pub spotify_refresh_token: String,
-    pub youtube_api_key: String,
 
     pub window_width: i32,
     pub window_height: i32,
@@ -105,7 +98,6 @@ impl Default for Settings {
             discord: DiscordSettings::default(),
             debug_logging: false,
             lyrics_online: true,
-            auto_match: true,
             sidebar_width: 232,
             global_binds: false,
             binds: BTreeMap::new(),
@@ -114,9 +106,6 @@ impl Default for Settings {
             shuffle: false,
             last_playlist: "all".into(),
             last_track: 0,
-            spotify_client_id: String::new(),
-            spotify_refresh_token: String::new(),
-            youtube_api_key: String::new(),
             window_width: 1180,
             window_height: 760,
         }
@@ -209,21 +198,12 @@ impl Settings {
     }
 
     /// "Reset application settings": every preference goes back to its default.
-    /// The first-run import stays done and the saved Spotify / YouTube
-    /// credentials are kept; the library and playlists live in another file
-    /// and are never touched.
+    /// The first-run import stays done; the library and playlists live in another
+    /// file and are never touched.
     pub fn reset_all(&mut self) {
-        let keep = (
-            self.setup_done,
-            std::mem::take(&mut self.spotify_client_id),
-            std::mem::take(&mut self.spotify_refresh_token),
-            std::mem::take(&mut self.youtube_api_key),
-        );
+        let setup_done = self.setup_done;
         *self = Settings::default();
-        self.setup_done = keep.0;
-        self.spotify_client_id = keep.1;
-        self.spotify_refresh_token = keep.2;
-        self.youtube_api_key = keep.3;
+        self.setup_done = setup_done;
         self.sanitize();
     }
 }

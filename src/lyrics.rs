@@ -231,7 +231,6 @@ fn store(q: &Query, text: Option<&str>) {
 
 /// Finds lyrics for a song. Blocking: call from a worker thread.
 pub fn find(q: &Query) -> Option<Lyrics> {
-    // imported (streamed) songs have a web link instead of a file path
     if std::path::Path::new(&q.path).is_absolute() {
         if let Some(l) = from_local_file(&q.path) {
             return Some(l);

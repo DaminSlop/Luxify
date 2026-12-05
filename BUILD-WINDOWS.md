@@ -20,8 +20,7 @@ One file, **`Luxify-Setup.exe`**. They double-click it, press Next, and Luxify i
 4. To give people a download link: create a tag like `v1.0.0` on GitHub. The action then publishes `Luxify-Setup.exe` on the repository's **Releases** page, and you share that link.
 
 ## Notes
-- Discord Rich Presence, global shortcuts, themes, lyrics, Audius matching and the visualizer work on Windows.
-- The YouTube player is **not** in the Windows build yet (it needs WebView2 instead of WebKitGTK), so YouTube-imported songs show as unplayable there.
+- Discord Rich Presence, global shortcuts, themes, lyrics and the visualizer work on Windows.
 - Settings live in `%APPDATA%\Luxify`, the library and log in `%LOCALAPPDATA%\Luxify`.
 - Windows SmartScreen may warn about an unsigned installer ("More info" > "Run anyway"). Signing needs a paid certificate.
 - `luxify --play-pause` etc. work on Windows too (the control channel is a loopback port, 127.0.0.1:47631).

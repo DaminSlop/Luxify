@@ -2,26 +2,16 @@
 //! Stored in ~/.local/share/luxify/library.json. Luxify never modifies or
 //! deletes the user's audio files; "delete" only removes library entries.
 
-use crate::util::norm_title;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
+/// Old library files may contain songs from removed sources; they are dropped on load.
+#[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Source {
     #[default]
     Local,
-    Spotify,
-    YouTube,
-}
-
-impl Source {
-    pub fn label(self) -> &'static str {
-        match self {
-            Source::Local => "Local file",
-            Source::Spotify => "Spotify",
-            Source::YouTube => "YouTube",
-        }
-    }
+    #[serde(other)]
+    Removed,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -33,43 +23,10 @@ pub struct Track {
     #[serde(default)]
     pub album: String,
     pub duration: u32,
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub source: Source,
-    /// Absolute file path for local tracks, web link for Spotify/YouTube entries.
+    /// Absolute path of the audio file.
     pub path: String,
-    /// Audio stream of a free, legal version found by auto-match (Audius). Empty if none.
-    #[serde(default)]
-    pub stream: String,
-    /// Who the matched version is by, e.g. "Neon Echoes on Audius".
-    #[serde(default)]
-    pub matched_with: String,
-}
-
-impl Track {
-    /// Local files, and imported songs that were matched to a free stream.
-    pub fn playable(&self) -> bool {
-        self.source == Source::Local || !self.stream.is_empty() || self.web_video_id().is_some()
-    }
-
-    /// YouTube video id when this track plays through the official YouTube player
-    /// (a YouTube import, or a song matched to a video with `yt:ID`).
-    pub fn web_video_id(&self) -> Option<String> {
-        if !crate::webplayer::available() {
-            return None;
-        }
-        if let Some(id) = crate::webplayer::video_id(&self.stream) {
-            return Some(id);
-        }
-        if self.source == Source::YouTube && self.stream.is_empty() {
-            return crate::webplayer::video_id(&self.path);
-        }
-        None
-    }
-
-    /// True when playback goes through the network stream rather than a file.
-    pub fn is_streamed(&self) -> bool {
-        self.source != Source::Local && !self.stream.is_empty() && !self.stream.starts_with("yt:")
-    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -122,6 +79,7 @@ impl Library {
         match std::fs::read_to_string(&path) {
             Ok(text) => match serde_json::from_str::<Library>(&text) {
                 Ok(mut l) => {
+                    l.tracks.retain(|t| t.source == Source::Local);
                     l.repair();
                     l
                 }
@@ -205,46 +163,8 @@ impl Library {
             duration,
             source: Source::Local,
             path: path.to_string(),
-            stream: String::new(),
-            matched_with: String::new(),
         });
         (id, true)
-    }
-
-    /// Spotify / YouTube entries (metadata only). Deduplicated by link.
-    pub fn add_remote(
-        &mut self,
-        source: Source,
-        title: &str,
-        artist: &str,
-        album: &str,
-        duration: u32,
-        url: &str,
-    ) -> u64 {
-        if let Some(t) = self.tracks.iter().find(|t| t.source == source && t.path == url) {
-            return t.id;
-        }
-        let id = self.alloc_id();
-        self.tracks.push(Track {
-            id,
-            title: title.to_string(),
-            artist: artist.to_string(),
-            album: album.to_string(),
-            duration,
-            source,
-            path: url.to_string(),
-            stream: String::new(),
-            matched_with: String::new(),
-        });
-        id
-    }
-
-    /// Attaches a free stream (found by auto-match) to an imported song.
-    pub fn set_stream(&mut self, id: u64, url: &str, matched_with: &str) {
-        if let Some(t) = self.tracks.iter_mut().find(|t| t.id == id && t.source != Source::Local) {
-            t.stream = url.to_string();
-            t.matched_with = matched_with.to_string();
-        }
     }
 
     pub fn rename_track(&mut self, id: u64, new_title: &str) -> bool {
@@ -362,38 +282,6 @@ impl Library {
         }
     }
 
-    /// Replace metadata-only (Spotify/YouTube) entries by matching local files.
-    /// Returns how many entries became playable.
-    pub fn relink(&mut self) -> usize {
-        let remote: Vec<(u64, String, String)> = self
-            .tracks
-            .iter()
-            .filter(|t| !t.playable())
-            .map(|t| (t.id, t.title.clone(), t.artist.clone()))
-            .collect();
-        let mut n = 0;
-        for (rid, title, artist) in remote {
-            let Some(lid) = self.find_local_match(&title, &artist) else {
-                continue;
-            };
-            for p in &mut self.playlists {
-                for t in p.tracks.iter_mut() {
-                    if *t == rid {
-                        *t = lid;
-                    }
-                }
-                let mut seen = BTreeSet::new();
-                p.tracks.retain(|t| seen.insert(*t));
-            }
-            if self.favorites.remove(&rid) {
-                self.favorites.insert(lid);
-            }
-            self.tracks.retain(|t| t.id != rid);
-            n += 1;
-        }
-        n
-    }
-
     pub fn name_of(&self, sel: &Sel) -> String {
         match sel {
             Sel::All => "Library".into(),
@@ -413,30 +301,5 @@ impl Library {
 
     pub fn duration_of(&self, sel: &Sel) -> u32 {
         self.tracks_of(sel).iter().map(|t| t.duration).sum()
-    }
-
-    /// Find a playable local track that corresponds to an imported title/artist.
-    pub fn find_local_match(&self, title: &str, artist: &str) -> Option<u64> {
-        let nt = norm_title(title);
-        if nt.len() < 2 {
-            return None;
-        }
-        let na = norm_title(artist);
-        self.tracks
-            .iter()
-            .filter(|t| t.source == Source::Local)
-            .find(|t| {
-                let lt = norm_title(&t.title);
-                if lt.is_empty() {
-                    return false;
-                }
-                let title_hit = lt == nt || (lt.len() >= 5 && nt.contains(&lt) && !na.is_empty() && nt.contains(&na));
-                let artist_ok = na.is_empty() || t.artist.is_empty() || {
-                    let la = norm_title(&t.artist);
-                    la.contains(&na) || na.contains(&la)
-                };
-                title_hit && artist_ok
-            })
-            .map(|t| t.id)
     }
 }

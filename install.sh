@@ -222,23 +222,6 @@ if [ "$DO_DEPS" = 1 ]; then
       done
       sub 1 1 "System packages installed"
     fi
-    # Optional: WebKitGTK enables the official YouTube player. Failure is not fatal.
-    if [ -z "$BINARY" ]; then
-      case "$FAMILY" in
-        arch)   WEBPKG="webkitgtk-6.0" ;;
-        debian) WEBPKG="libwebkitgtk-6.0-dev" ;;
-        fedora) WEBPKG="webkitgtk6.0-devel" ;;
-        suse)   WEBPKG="webkit2gtk4_1-devel" ;;
-        *)      WEBPKG="" ;;
-      esac
-      if [ -n "$WEBPKG" ] && ! is_installed "$WEBPKG"; then
-        sub 0 1 "Installing optional package $WEBPKG (YouTube player)"
-        if [ "$(id -u)" -eq 0 ] || [ -n "$SUDO" ]; then
-          pm_install "$WEBPKG" >>"$LOGFILE" 2>&1 \
-            || say "  Optional $WEBPKG could not be installed: Luxify will be built without the YouTube player."
-        fi
-      fi
-    fi
   fi
 fi
 
@@ -284,17 +267,7 @@ if [ -z "$BINARY" ]; then
   }
   BIN="$ROOT/target/release/$APP"
   rm -f "$BIN"
-  if [ "${LUXIFY_NO_YOUTUBE:-0}" != 1 ] && pkg-config --exists webkitgtk-6.0 2>>"$LOGFILE"; then
-    say "  WebKitGTK found: building with the YouTube player"
-    build_once "--features youtube-player"
-    if [ ! -x "$BIN" ]; then
-      say "  Build with the YouTube player failed (see $LOGFILE): retrying without it"
-      build_once ""
-    fi
-  else
-    say "  WebKitGTK 6.0 not found: building without the YouTube player"
-    build_once ""
-  fi
+  build_once ""
   [ -x "$BIN" ] || die "The build failed. Last lines:
 $(tail -n 15 "$LOGFILE")
 Full log: $LOGFILE"

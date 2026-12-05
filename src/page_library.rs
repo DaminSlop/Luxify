@@ -692,21 +692,9 @@ fn add_row(ctx: &Rc<Ctx>, ui: &LibUi, t: &Track, index: usize) {
 
     if let Some(lbr) = ui.tracks.row_at_index(index as i32) {
         let missing = t.source == Source::Local && !std::path::Path::new(&t.path).exists();
-        if !t.playable() {
-            lbr.add_css_class("lx-unavailable");
-            lbr.set_tooltip_text(Some(&format!(
-                "Details only ({}). Add the audio file with Import from Folder to play it.",
-                t.source.label()
-            )));
-        } else if missing {
+        if missing {
             lbr.add_css_class("lx-unavailable");
             lbr.set_tooltip_text(Some("This file was not found on disk (moved or deleted)."));
-        } else if t.is_streamed() {
-            lbr.set_tooltip_text(Some(&format!(
-                "Playing a free version by {} (matched from your {} import).",
-                t.matched_with,
-                t.source.label()
-            )));
         }
     }
 }
@@ -715,14 +703,6 @@ fn play_track(ctx: &Rc<Ctx>, id: u64) {
     let Some(track) = ctx.lib.borrow().track(id).cloned() else {
         return;
     };
-    if !track.playable() {
-        ctx.toast(&format!(
-            "\"{}\" is listed from {} but has no audio file. Add it with Import from Folder.",
-            track.title,
-            track.source.label()
-        ));
-        return;
-    }
     let sel = ctx.cur_sel.borrow().clone();
     ctx.play_from(&sel, Some(id));
 }
@@ -798,18 +778,10 @@ fn track_menu(ctx: &Rc<Ctx>, anchor: &gtk::Box, x: f64, y: f64, id: u64) {
     let menu = gtk::Box::new(gtk::Orientation::Vertical, 2);
     let cell: PopCell = Rc::new(RefCell::new(None));
 
-    if track.playable() {
+    {
         let c = ctx.clone();
         let s = sel.clone();
         menu_item(&menu, &cell, "Play", move || c.play_from(&s, Some(id)));
-    } else {
-        let url = track.path.clone();
-        let c = ctx.clone();
-        menu_item(&menu, &cell, &format!("Open on {}", track.source.label()), move || {
-            if let Err(e) = ui::open_uri(&url) {
-                c.toast(&e);
-            }
-        });
     }
     let faved = ctx.lib.borrow().is_fav(id);
     let c = ctx.clone();

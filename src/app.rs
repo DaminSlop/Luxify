@@ -39,9 +39,6 @@ pub struct Ctx {
     pub settings: RefCell<Settings>,
     pub lib: RefCell<Library>,
     pub engine: RefCell<Option<Engine>>,
-    pub web: RefCell<Option<crate::webplayer::WebPlayer>>,
-    pub web_panel: gtk::Box,
-    pub web_mode: Cell<bool>,
     pub audio_error: RefCell<String>,
     pub presence: RefCell<Option<Presence>>,
     pub hotkeys: RefCell<Option<Hotkeys>>,
@@ -190,22 +187,6 @@ impl Ctx {
         overlay.add_overlay(&toast_rev);
         overlay.set_measure_overlay(&toast_rev, false);
 
-        // Panel for the official YouTube player (hidden unless a YouTube track plays).
-        let web_panel = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        web_panel.add_css_class("lx-webpanel");
-        web_panel.set_halign(gtk::Align::End);
-        web_panel.set_valign(gtk::Align::End);
-        web_panel.set_margin_end(18);
-        web_panel.set_margin_bottom(104);
-        web_panel.set_size_request(336, -1);
-        web_panel.set_visible(false);
-        let web_title = gtk::Label::new(Some("YouTube player"));
-        web_title.add_css_class("lx-webtitle");
-        web_title.set_xalign(0.0);
-        web_panel.append(&web_title);
-        overlay.add_overlay(&web_panel);
-        overlay.set_measure_overlay(&web_panel, false);
-
         window.set_child(Some(&overlay));
 
         let initial_sel = Sel::from_key(&settings.last_playlist);
@@ -216,9 +197,6 @@ impl Ctx {
             settings: RefCell::new(settings),
             lib: RefCell::new(Library::default()),
             engine: RefCell::new(None),
-            web: RefCell::new(None),
-            web_panel,
-            web_mode: Cell::new(false),
             audio_error: RefCell::new(String::new()),
             presence: RefCell::new(None),
             hotkeys: RefCell::new(None),
@@ -549,7 +527,6 @@ impl Ctx {
             .borrow()
             .tracks_of(sel)
             .iter()
-            .filter(|t| t.playable())
             .map(|t| t.id)
             .collect()
     }
@@ -587,7 +564,7 @@ impl Ctx {
 
     /// Plays `queue[pos]`, skipping files that are missing or unplayable.
     fn start_current(self: &Rc<Self>) {
-        if self.engine.borrow().is_none() && !crate::webplayer::available() {
+        if self.engine.borrow().is_none() {
             self.toast("The audio engine is not available (see Settings > Advanced > logs).");
             return;
         }
@@ -602,8 +579,7 @@ impl Ctx {
             let Some(track) = track else {
                 break;
             };
-            let web_id = track.web_video_id();
-            if web_id.is_none() && !track.is_streamed() && !Path::new(&track.path).exists() {
+            if !Path::new(&track.path).exists() {
                 self.toast(&format!(
                     "\"{}\" could not be found. Was the file moved or deleted?",
                     track.title
@@ -613,25 +589,12 @@ impl Ctx {
                 attempts += 1;
                 continue;
             }
-            let res = if let Some(vid) = web_id {
-                if let Some(e) = self.engine.borrow().as_ref() {
-                    e.stop();
-                }
-                self.play_web(&vid)
-            } else {
-                self.leave_web();
-                self.engine
-                    .borrow()
-                    .as_ref()
-                    .map(|e| {
-                        if track.is_streamed() {
-                            e.play_uri(&track.stream)
-                        } else {
-                            e.play_file(&track.path)
-                        }
-                    })
-                    .unwrap_or_else(|| Err("no audio engine".into()))
-            };
+            let res = self
+                .engine
+                .borrow()
+                .as_ref()
+                .map(|e| e.play_file(&track.path))
+                .unwrap_or_else(|| Err("no audio engine".into()));
             match res {
                 Ok(()) => {
                     {
@@ -664,67 +627,7 @@ impl Ctx {
         self.stop_playback();
     }
 
-    /// Starts a YouTube video in the official embedded player.
-    fn play_web(self: &Rc<Self>, id: &str) -> Result<(), String> {
-        if !crate::webplayer::available() {
-            return Err("Luxify was built without the YouTube player".into());
-        }
-        if self.web.borrow().is_none() {
-            let weak = Rc::downgrade(self);
-            let (tx, rx) = async_channel::unbounded::<crate::webplayer::WebEvent>();
-            let player = crate::webplayer::WebPlayer::new(move |ev| {
-                let _ = tx.try_send(ev);
-            });
-            self.web_panel.append(&player.widget());
-            player.widget().set_size_request(336, 189);
-            let (vol, muted) = {
-                let s = self.settings.borrow();
-                (s.volume, s.muted)
-            };
-            player.set_volume(vol);
-            player.set_mute(muted);
-            *self.web.borrow_mut() = Some(player);
-            glib::spawn_future_local(async move {
-                while let Ok(ev) = rx.recv().await {
-                    let Some(c) = weak.upgrade() else { break };
-                    if !c.web_mode.get() {
-                        continue;
-                    }
-                    match ev {
-                        crate::webplayer::WebEvent::Ended => c.on_engine_event(EngineEvent::Eos),
-                        crate::webplayer::WebEvent::Error(m) => {
-                            c.on_engine_event(EngineEvent::Error(m))
-                        }
-                    }
-                }
-            });
-        }
-        self.web_mode.set(true);
-        self.web_panel.set_visible(true);
-        if let Some(w) = self.web.borrow().as_ref() {
-            w.load(id);
-        }
-        Ok(())
-    }
-
-    /// Switches back to the normal audio engine and hides the YouTube panel.
-    fn leave_web(&self) {
-        if self.web_mode.get() {
-            if let Some(w) = self.web.borrow().as_ref() {
-                w.stop();
-            }
-        }
-        self.web_mode.set(false);
-        self.web_panel.set_visible(false);
-    }
-
     pub fn pos_dur(&self) -> (f64, Option<f64>) {
-        if self.web_mode.get() {
-            if let Some(w) = self.web.borrow().as_ref() {
-                let d = w.duration();
-                return (w.position(), (d > 0.5).then_some(d));
-            }
-        }
         match self.engine.borrow().as_ref() {
             Some(e) => (e.position().unwrap_or(0.0), e.duration()),
             None => (0.0, None),
@@ -744,7 +647,6 @@ impl Ctx {
         if let Some(e) = self.engine.borrow().as_ref() {
             e.stop();
         }
-        self.leave_web();
         self.player.borrow_mut().playing = false;
         self.update_bar();
         crate::page_library::mark_playing(self);
@@ -762,15 +664,7 @@ impl Ctx {
             self.play_from(&sel, Some(start));
             return;
         }
-        if self.web_mode.get() {
-            if let Some(w) = self.web.borrow().as_ref() {
-                if playing {
-                    w.pause();
-                } else {
-                    w.resume();
-                }
-            }
-        } else if let Some(e) = self.engine.borrow().as_ref() {
+        if let Some(e) = self.engine.borrow().as_ref() {
             if playing {
                 e.pause();
             } else {
@@ -835,11 +729,7 @@ impl Ctx {
     }
 
     pub fn seek(self: &Rc<Self>, secs: f64) {
-        if self.web_mode.get() {
-            if let Some(w) = self.web.borrow().as_ref() {
-                w.seek(secs);
-            }
-        } else if let Some(e) = self.engine.borrow().as_ref() {
+        if let Some(e) = self.engine.borrow().as_ref() {
             e.seek(secs);
         }
         self.player.borrow_mut().last_seek = Some(Instant::now());
@@ -849,9 +739,6 @@ impl Ctx {
     pub fn set_volume(self: &Rc<Self>, v: f64) {
         if let Some(e) = self.engine.borrow().as_ref() {
             e.set_volume(v);
-        }
-        if let Some(w) = self.web.borrow().as_ref() {
-            w.set_volume(v);
         }
         {
             let mut s = self.settings.borrow_mut();
@@ -868,9 +755,6 @@ impl Ctx {
         };
         if let Some(e) = self.engine.borrow().as_ref() {
             e.set_mute(m);
-        }
-        if let Some(w) = self.web.borrow().as_ref() {
-            w.set_mute(m);
         }
         self.save_settings_soon();
         self.update_bar();
@@ -1314,7 +1198,6 @@ impl Ctx {
         if let Some(e) = self.engine.borrow().as_ref() {
             e.stop();
         }
-        self.leave_web();
         crate::ipc::cleanup();
     }
 

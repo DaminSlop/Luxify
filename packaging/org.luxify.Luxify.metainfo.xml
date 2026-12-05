@@ -6,7 +6,7 @@
   <name>Luxify</name>
   <summary>A lightweight, native music player</summary>
   <description>
-    <p>Luxify is a small, fast music player built with Rust, GTK4 and GStreamer. It plays your local music (MP3, FLAC, WAV, OGG, M4A, AAC), keeps playlists and favourites, and can import playlist metadata from Spotify and YouTube.</p>
+    <p>Luxify is a small, fast music player built with Rust, GTK4 and GStreamer. It plays your local music (MP3, FLAC, WAV, OGG, M4A, AAC), keeps playlists and favourites, and supports custom themes, lyrics and Discord Rich Presence.</p>
     <p>Luxify supports custom themes, background images, Discord Rich Presence and customisable keyboard shortcuts.</p>
   </description>
   <launchable type="desktop-id">org.luxify.Luxify.desktop</launchable>

@@ -64,42 +64,6 @@ pub fn norm_title(s: &str) -> String {
     out
 }
 
-/// "Artist - Topic" (auto-generated YouTube music channels) -> "Artist".
-pub fn strip_topic(channel: &str) -> String {
-    channel
-        .strip_suffix(" - Topic")
-        .unwrap_or(channel)
-        .trim()
-        .to_string()
-}
-
-/// ISO-8601 duration as used by the YouTube API ("PT1H2M3S", "PT45S", "P0D").
-pub fn parse_iso8601_duration(s: &str) -> Option<u32> {
-    let rest = s.strip_prefix('P')?;
-    let mut total: u64 = 0;
-    let mut num = String::new();
-    let mut in_time = false;
-    for c in rest.chars() {
-        match c {
-            'T' => in_time = true,
-            '0'..='9' => num.push(c),
-            'D' | 'H' | 'M' | 'S' => {
-                let n: u64 = num.parse().ok()?;
-                num.clear();
-                total += match (c, in_time) {
-                    ('D', _) => n * 86_400,
-                    ('H', true) => n * 3600,
-                    ('M', true) => n * 60,
-                    ('S', true) => n,
-                    _ => return None,
-                };
-            }
-            _ => return None,
-        }
-    }
-    u32::try_from(total).ok()
-}
-
 pub fn slugify(name: &str) -> String {
     let mut out = String::new();
     let mut last_dash = true;
@@ -190,17 +154,6 @@ mod tests {
         assert_eq!(title_from_path("/music/My_Song.flac"), "My Song");
         assert_eq!(norm_title("Hello, World! (Remastered 2011)"), "helloworld");
         assert_eq!(norm_title("Café [Live]"), "café");
-        assert_eq!(strip_topic("Daft Punk - Topic"), "Daft Punk");
-    }
-
-    #[test]
-    fn iso() {
-        assert_eq!(parse_iso8601_duration("PT1H2M3S"), Some(3723));
-        assert_eq!(parse_iso8601_duration("PT45S"), Some(45));
-        assert_eq!(parse_iso8601_duration("PT4M"), Some(240));
-        assert_eq!(parse_iso8601_duration("P0D"), Some(0));
-        assert_eq!(parse_iso8601_duration("bogus"), None);
-        assert_eq!(parse_iso8601_duration("PT1X"), None);
     }
 
     #[test]

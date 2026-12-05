@@ -411,13 +411,12 @@ pub fn import_paths(ctx: &Rc<Ctx>, paths: Vec<PathBuf>) {
                     f.add.set_sensitive(true);
                     f.busy.set(false);
 
-                    let linked = ctx.lib.borrow_mut().relink();
                     if added > 0 {
                         ctx.settings.borrow_mut().setup_done = true;
                         ctx.save_settings_soon();
                     }
                     ctx.lib_changed();
-                    report(&ctx, added, dup, linked, &failed);
+                    report(&ctx, added, dup, &failed);
                     break;
                 }
             }
@@ -425,7 +424,7 @@ pub fn import_paths(ctx: &Rc<Ctx>, paths: Vec<PathBuf>) {
     });
 }
 
-fn report(ctx: &Rc<Ctx>, added: usize, dup: usize, linked: usize, failed: &[(String, String)]) {
+fn report(ctx: &Rc<Ctx>, added: usize, dup: usize, failed: &[(String, String)]) {
     let mut msg = match added {
         0 => "No new songs were added".to_string(),
         1 => "Added 1 song".to_string(),
@@ -433,9 +432,6 @@ fn report(ctx: &Rc<Ctx>, added: usize, dup: usize, linked: usize, failed: &[(Str
     };
     if dup > 0 {
         msg.push_str(&format!(" ({dup} already in Luxify)"));
-    }
-    if linked > 0 {
-        msg.push_str(&format!(", {linked} imported playlist songs are now playable"));
     }
     if !failed.is_empty() {
         msg.push_str(&format!(", {} skipped", failed.len()));

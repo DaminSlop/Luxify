@@ -168,13 +168,6 @@ fn general_page(ctx: &Rc<Ctx>) -> gtk::Widget {
         s.lyrics_online,
         |s, v| s.lyrics_online = v,
     ));
-    page.append(&toggle(
-        ctx,
-        "Match imported songs to free versions",
-        Some("After a Spotify/YouTube import, searches audius.co for the same song by the same artist (sends title, artist and length)."),
-        s.auto_match,
-        |s, v| s.auto_match = v,
-    ));
 
     // ---- audio output device
     let engine_ok = ctx.engine.borrow().is_some();

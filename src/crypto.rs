@@ -1,5 +1,5 @@
 //! Small, dependency-free helpers: SHA-256, base64, random bytes, PKCE.
-//! Used for the Spotify login (PKCE) and for theme files with embedded images.
+//! Used for lyric cache names and for theme files with embedded images.
 
 pub fn sha256(data: &[u8]) -> [u8; 32] {
     const K: [u32; 64] = [

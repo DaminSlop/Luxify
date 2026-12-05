@@ -1,0 +1,50 @@
+# Build:  flatpak-builder --user --install --force-clean build-dir packaging/flatpak/org.luxify.Luxify.yml
+# Needs cargo-sources.json (offline crate list). Generate it once with
+# https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo :
+#   python3 flatpak-cargo-generator.py Cargo.lock -o packaging/flatpak/cargo-sources.json
+# (run `cargo generate-lockfile` first if there is no Cargo.lock yet)
+app-id: org.luxify.Luxify
+runtime: org.gnome.Platform
+runtime-version: '48'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+# ffmpeg-full provides AAC/M4A decoding. Its version must match the
+# org.freedesktop.Platform version underneath the chosen GNOME runtime.
+add-extensions:
+  org.freedesktop.Platform.ffmpeg-full:
+    directory: lib/ffmpeg
+    version: '24.08'
+    add-ld-path: .
+command: luxify
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=xdg-music
+  # Discord Rich Presence (native or Flatpak Discord)
+  - --filesystem=xdg-run/discord-ipc-0
+  - --filesystem=xdg-run/app/com.discordapp.Discord:create
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/luxify/cargo
+modules:
+  - name: luxify
+    buildsystem: simple
+    build-commands:
+      - mkdir -p ${FLATPAK_DEST}/lib/ffmpeg
+      - cargo --offline build --release
+      - install -Dm755 target/release/luxify ${FLATPAK_DEST}/bin/luxify
+      - install -dm755 ${FLATPAK_DEST}/share/luxify
+      - cp -r assets/. ${FLATPAK_DEST}/share/luxify/
+      - install -Dm644 packaging/org.luxify.Luxify.desktop ${FLATPAK_DEST}/share/applications/org.luxify.Luxify.desktop
+      - install -Dm644 packaging/org.luxify.Luxify.metainfo.xml ${FLATPAK_DEST}/share/metainfo/org.luxify.Luxify.metainfo.xml
+      - install -Dm644 assets/luxify.png ${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/org.luxify.Luxify.png
+    sources:
+      - type: dir
+        path: ../..
+      - cargo-sources.json

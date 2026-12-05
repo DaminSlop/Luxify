@@ -1,0 +1,42 @@
+# Maintainer: Luxify
+# Build from a local checkout:   scripts/make-source-tarball.sh && cd packaging/arch && makepkg -si
+pkgname=luxify
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='A lightweight, native music player (Rust, GTK4, GStreamer)'
+arch=('x86_64' 'aarch64')
+url='https://luxify.invalid'
+license=('MIT')
+depends=('gtk4' 'gstreamer' 'gst-plugins-base' 'gst-plugins-good' 'libx11')
+makedepends=('cargo' 'pkgconf')
+optdepends=('gst-libav: M4A / AAC / MP4 audio'
+            'gst-plugins-bad: extra formats'
+            'gst-plugins-ugly: extra formats')
+source=("$pkgname-$pkgver.tar.gz")
+sha256sums=('SKIP')   # local tarball created by scripts/make-source-tarball.sh
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --release
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 target/release/luxify "$pkgdir/usr/bin/luxify"
+  install -dm755 "$pkgdir/usr/share/luxify"
+  cp -r assets/. "$pkgdir/usr/share/luxify/"
+  install -Dm644 packaging/org.luxify.Luxify.desktop "$pkgdir/usr/share/applications/org.luxify.Luxify.desktop"
+  install -Dm644 packaging/org.luxify.Luxify.metainfo.xml "$pkgdir/usr/share/metainfo/org.luxify.Luxify.metainfo.xml"
+  install -Dm644 assets/luxify.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/org.luxify.Luxify.png"
+  install -dm755 "$pkgdir/usr/share/luxify/themes"
+  install -Dm644 themes/*.luxtheme -t "$pkgdir/usr/share/luxify/themes/"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

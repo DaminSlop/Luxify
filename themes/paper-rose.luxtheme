@@ -1,0 +1,17 @@
+{
+  "name": "Paper Rose",
+  "author": "Luxify",
+  "version": 1,
+  "mode": "light",
+  "colors": {
+    "bg": "#f7f2f1",
+    "surface": "#fffafa",
+    "surface_alt": "#f0e6e4",
+    "text": "#2a1f20",
+    "muted": "#8a7476",
+    "border": "#e6d8d6",
+    "border_strong": "#d2bcb9",
+    "accent": "#d6456b"
+  },
+  "radius": 14
+}

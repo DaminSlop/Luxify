@@ -1,0 +1,17 @@
+{
+  "name": "Midnight Blue",
+  "author": "Luxify",
+  "version": 1,
+  "mode": "dark",
+  "colors": {
+    "bg": "#0a0e17",
+    "surface": "#0f1522",
+    "surface_alt": "#151d2e",
+    "text": "#e6ecf7",
+    "muted": "#7b8aa6",
+    "border": "#1b2438",
+    "border_strong": "#2a3652",
+    "accent": "#4c8dff"
+  },
+  "radius": 10
+}

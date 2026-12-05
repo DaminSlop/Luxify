@@ -1,0 +1,38 @@
+[package]
+name = "luxify"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.75"
+description = "A lightweight, native music player for Linux"
+license = "MIT"
+readme = "README.md"
+
+[dependencies]
+# UI: GTK4 (min. GTK 4.6 -> Debian 12 / Ubuntu 22.04 / Mint 21 and newer)
+gtk = { package = "gtk4", version = "0.9", features = ["v4_6"] }
+# Audio: GStreamer (playbin) + Discoverer for tags/duration
+gst = { package = "gstreamer", version = "0.23" }
+gst-pbutils = { package = "gstreamer-pbutils", version = "0.23" }
+# Data
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Small blocking HTTP client (rustls), used only in worker threads for imports
+ureq = { version = "2", features = ["json"] }
+# Thread -> UI-thread messaging without polling
+async-channel = "2"
+# Optional integrations
+discord-rich-presence = "0.2"
+global-hotkey = "0.6"
+# Optional: official YouTube embedded player (needs WebKitGTK 6.0 dev files)
+webkit6 = { version = "0.4", optional = true }
+
+[features]
+default = []
+youtube-player = ["dep:webkit6"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

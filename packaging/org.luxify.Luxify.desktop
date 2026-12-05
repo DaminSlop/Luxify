@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Luxify
+GenericName=Music Player
+Comment=A lightweight, native music player
+Exec=luxify %U
+Icon=org.luxify.Luxify
+Terminal=false
+Categories=AudioVideo;Audio;Player;GTK;
+Keywords=music;audio;player;playlist;
+StartupNotify=true
+Actions=PlayPause;Next;Previous;
+
+[Desktop Action PlayPause]
+Name=Play / Pause
+Exec=luxify --play-pause
+
+[Desktop Action Next]
+Name=Next Track
+Exec=luxify --next
+
+[Desktop Action Previous]
+Name=Previous Track
+Exec=luxify --prev

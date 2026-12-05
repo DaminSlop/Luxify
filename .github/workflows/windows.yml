@@ -1,0 +1,41 @@
+name: Windows build
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+      - name: Build Luxify
+        shell: msys2 {0}
+        run: ./windows/build-windows.sh
+      - name: Show the build log if it failed
+        if: failure()
+        shell: msys2 {0}
+        run: tail -n 80 luxify-windows-build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Luxify-windows
+          path: |
+            dist/Luxify-Setup.exe
+            dist/Luxify-windows-portable.zip
+            luxify-windows-build.log
+      - name: Publish a release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Luxify-Setup.exe
+            dist/Luxify-windows-portable.zip
